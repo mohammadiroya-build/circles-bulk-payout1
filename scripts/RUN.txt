@@ -1,0 +1,20 @@
+Circles Bulk Payout - production build
+======================================
+
+This zip contains the "dist" folder: the finished static website.
+
+How to run it on your computer
+1. Unzip the file.
+2. Open a terminal inside the unzipped folder.
+3. Start a tiny local server. Either of these works:
+     npx serve dist
+     python -m http.server 8080 --directory dist
+4. Open the address it prints (for example http://localhost:3000 or http://localhost:8080).
+
+Important
+Wallets do not work when you open index.html straight from your files (file://).
+Always open the app through http://localhost or a hosted https address.
+
+How to host it for free
+Upload the "dist" folder to Netlify (drag and drop), Vercel, Cloudflare Pages or GitHub Pages.
+If the site lives under a sub-path, build it with VITE_BASE_PATH set to that path.

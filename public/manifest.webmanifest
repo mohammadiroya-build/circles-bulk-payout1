@@ -1,0 +1,13 @@
+{
+  "name": "Circles Bulk Payout",
+  "short_name": "Bulk Payout",
+  "description": "Pay many people in CRC at once.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F8F7",
+  "theme_color": "#0F766E",
+  "icons": [
+    { "src": "logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
