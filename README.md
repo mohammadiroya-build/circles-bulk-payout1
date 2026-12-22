@@ -10,7 +10,7 @@ Built for the Circles MiniApps Builder Program on Gnosis Chain (chain ID 100). I
 - Accepts recipients from a CSV file, pasted spreadsheet rows or manual entry. Commas, semicolons and tabs all work.
 - Checks addresses, amounts, duplicates, self-payments and your balance as you type.
 - Finds a payment route for each person before anything is signed, and flags people who can't be reached.
-- Has a dry run mode that checks every route and sends nothing.
+- Has a dry run mode that checks every route and sends nothing: each row shows "Route found", "No route", "Too much" or "Check failed", and nothing is signed or sent until you turn it off.
 - Sends payments one by one with pause, stop and retry. A row that was paid is never sent twice.
 - Gives you a CSV and PDF receipt with transaction links, and keeps past batches on your device.
 - Saves recipient lists on your device for payouts you repeat.
@@ -24,7 +24,7 @@ Built for the Circles MiniApps Builder Program on Gnosis Chain (chain ID 100). I
 - `avatar.transfer.getMaxAmount(recipient)` for route checks.
 - `avatar.transfer.advanced(recipient, amount, { useWrappedBalances: true })` to send.
 
-Amounts are handled as `bigint` values with 18 decimals everywhere. All SDK calls are in `src/lib/circles.ts`, so if the SDK changes, that is the only file to touch.
+Amounts are handled as `bigint` values with 18 decimals everywhere. All SDK calls are in `src/lib/circles.ts`, so if the SDK changes, that is the only file to touch. The `@aboutcircles` packages are pinned to exact versions (currently 0.1.57).
 
 ## Run it
 

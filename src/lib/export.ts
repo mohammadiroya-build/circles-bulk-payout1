@@ -51,6 +51,12 @@ export async function recordToPdf(record: HistoryRecord): Promise<void> {
     y += size + 6;
   };
 
+  const wrapped = (text: string, width: number, size = 8) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(size);
+    for (const part of doc.splitTextToSize(text, width) as string[]) line(part, size);
+  };
+
   const ok = record.items.filter((item) => item.status === 'success').length;
   line('Circles Bulk Payout - receipt', 16, true);
   line(`Date: ${new Date(record.createdAt).toLocaleString()}`);
@@ -62,6 +68,7 @@ export async function recordToPdf(record: HistoryRecord): Promise<void> {
 
   for (const item of record.items) {
     line(`${item.address}   ${formatAmount(BigInt(item.amount), 6)} CRC   ${item.status}`, 9);
+    if (item.note) wrapped(`Note: ${item.note}`, 515);
     if (item.hash) line(`   tx ${item.hash}`, 8);
     if (item.error) line(`   ${item.error}`, 8);
   }

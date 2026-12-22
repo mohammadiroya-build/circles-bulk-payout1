@@ -4,24 +4,9 @@ import { exactAmount, formatAmount, parseAmount } from '../lib/amount';
 import { CHECK_CONCURRENCY } from '../lib/config';
 import { friendlyError } from '../lib/errors';
 import { pool, withRetry } from '../lib/pool';
+import { routeLabel, routeState, type RouteEntry } from '../lib/routes';
 import type { Gateway } from '../lib/types';
 import { normalizeAddress, totalOf, type Row } from '../lib/validate';
-
-interface Entry {
-  loading: boolean;
-  max?: bigint;
-  error?: string;
-}
-
-type RouteState = 'checking' | 'ok' | 'short' | 'none' | 'error';
-
-function routeState(row: Row, entry: Entry | undefined): RouteState {
-  if (!entry || entry.loading) return 'checking';
-  if (entry.error !== undefined || entry.max === undefined) return 'error';
-  if (entry.max === 0n) return 'none';
-  const amount = parseAmount(row.amount) ?? 0n;
-  return entry.max < amount ? 'short' : 'ok';
-}
 
 interface Props {
   gateway: Gateway;
@@ -34,7 +19,7 @@ interface Props {
 }
 
 export default function ReviewStep({ gateway, rows, setRows, dryRun, setDryRun, onBack, onNext }: Props) {
-  const [entries, setEntries] = useState<Record<string, Entry>>({});
+  const [entries, setEntries] = useState<Record<string, RouteEntry>>({});
   const [balance, setBalance] = useState<bigint | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const cache = useRef(new Map<string, bigint>());
@@ -128,13 +113,18 @@ export default function ReviewStep({ gateway, rows, setRows, dryRun, setDryRun, 
         </label>
 
         {overBalance && balance !== null && <Notice tone="bad">The total is higher than your balance of {formatAmount(balance)} CRC. Go back and lower some amounts.</Notice>}
-        {checking && <Notice>Checking routes... {states.filter((s) => s.state === 'checking').length} left.</Notice>}
+        {checking && <Notice>Checking routes... {states.filter((s) => s.state === 'checking').length} left.{gateway.kind === 'demo' ? ' (Demo data, nothing is real.)' : ''}</Notice>}
         {!checking && flagged.length > 0 && (
           <Notice tone="warn">
             {flagged.length} {flagged.length === 1 ? 'payment needs' : 'payments need'} attention. Fix or remove {flagged.length === 1 ? 'it' : 'them'} to continue.
           </Notice>
         )}
-        {clean && !overBalance && dryRun && <Notice tone="good">Dry run passed. All {rows.length} payments have a route. Turn off the dry run when you're ready to send for real.</Notice>}
+        {clean && !overBalance && dryRun && (
+          <Notice tone="good">
+            Dry run passed. All {rows.length} payments have a route.
+            {gateway.kind === 'demo' ? ' This used sample data, not the blockchain.' : " Turn off the dry run when you're ready to send for real."}
+          </Notice>
+        )}
       </section>
 
       <section className="card space-y-3">
@@ -167,10 +157,7 @@ export default function ReviewStep({ gateway, rows, setRows, dryRun, setDryRun, 
                   <div className="flex items-center gap-2">
                     <span className="font-semibold">{formatAmount(parseAmount(row.amount) ?? 0n)} CRC</span>
                     {state === 'checking' && <Skeleton className="h-6 w-20" />}
-                    {state === 'ok' && <Badge tone="good">Route found</Badge>}
-                    {state === 'none' && <Badge tone="bad">No route</Badge>}
-                    {state === 'short' && <Badge tone="warn">Too much</Badge>}
-                    {state === 'error' && <Badge tone="bad">Check failed</Badge>}
+                    {state !== 'checking' && <Badge tone={state === 'ok' ? 'good' : state === 'short' ? 'warn' : 'bad'}>{routeLabel[state]}</Badge>}
                   </div>
                 </div>
                 {state === 'none' && <p className="mt-2 text-xs text-slate-500">We couldn't find a way to pay this person. They may not trust you yet, directly or through others.</p>}
