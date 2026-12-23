@@ -54,6 +54,7 @@ export default function SendStep({ gateway, rows, onBack, onNewBatch }: Props) {
   }));
   const checksDone = showRoutes && !checking && Object.keys(checks).length > 0;
   const failures = states.filter((s) => s.route !== undefined && s.route !== 'ok' && s.route !== 'checking');
+  const noRoute = failures.filter((s) => s.route === 'none').length;
 
   const runChecks = async () => {
     const addresses = [...new Set(items.map((i) => i.address))];
@@ -174,7 +175,12 @@ export default function SendStep({ gateway, rows, onBack, onNewBatch }: Props) {
             </label>
             {gateway.kind === 'demo' && <p className="text-xs text-slate-500">Demo data: route results are simulated.</p>}
             {checksDone && failures.length === 0 && <Notice tone="good">Dry run passed. Turn off Dry run to send.</Notice>}
-            {checksDone && failures.length > 0 && (
+            {checksDone && failures.length === noRoute && failures.length > 0 && (
+              <Notice tone="warn">
+                {failures.length} of {items.length} payments {failures.length === 1 ? 'has' : 'have'} no route.
+              </Notice>
+            )}
+            {checksDone && failures.length > noRoute && (
               <Notice tone="warn">
                 {failures.length} of {items.length} payments failed the route check.
               </Notice>
