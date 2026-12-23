@@ -2,35 +2,35 @@
 
 ## Product intent & audience
 
-- "Circles Bulk Payout": Vite + React + TypeScript app for sending bulk payouts in Circles (Gnosis Chain), for users distributing tokens to many recipients at once.
-- Target audience: payout administrators on the Circles ecosystem; includes demo mode (Open demo, Load sample data, Review payments, route checks, dry run) for users without a wallet.
-- Delivery requirements: full source and runnable build (zips via `npm run release`), deployable, with GitHub publish expected outside the workspace (git/GitHub not connected here).
+- "Circles Bulk Payout": Vite + React + TypeScript app for bulk payouts in Circles (Gnosis Chain).
+- Target: payout administrators on Circles; includes demo mode (Open demo, Load sample data, Review payments, route checks, dry run) for wallet-less users.
+- Delivery: two release artifacts via `npm run release` — `release/circles-bulk-payout-source.zip` (full source, tests, README, SUBMISSION, LICENSE, configs; no node_modules, dist, or env files) and `release/circles-bulk-payout-build.zip` (dist + RUN.txt deployment guide). Deployable; GitHub publish happens outside the workspace.
 
 ## Brand personality & voice
 
-- Copy tone: short, direct, warm — plain human voice in docs (README.md, SUBMISSION.md).
-- No emojis, marketing words, badges, banners, or watermarks of the building tool.
+- Copy tone: short, direct, warm, plain human voice (README.md, SUBMISSION.md). User-facing docs may be Persian per user requests.
+- No emojis, marketing words, badges, banners, watermarks, or any AI/build-tool traces in code, config, docs, or metadata.
 
 ## Visual design & UX direction
 
 - App name "Circles Bulk Payout" with existing logo; existing UI must not be redesigned.
-- Must support dark mode toggle and mobile layout down to 360px width.
-- CSV receipt and PDF receipt downloads available per payment row.
+- Dark mode toggle; responsive down to 360px.
+- Per-payment CSV and PDF receipt downloads.
 - UX patterns: table-based payment review, row-level validation with actionable errors, unreachable-row removal, failed-row retry without double-sending, dry-run toggle, saved recipient lists, payment history.
 
 ## Decisions, constraints & rationale
 
-- All Circles SDK calls confined to `src/lib/circles.ts`, kept matching official docs (docs.aboutcircles.com Quickstart): `Sdk` with `circlesConfig[100]`, `SafeBrowserRunner.create(rpc, provider, safeAddress, gnosis)`, `avatar.balances.getTotal()`, `avatar.transfer.getMaxAmount(to)` returning `bigint`, `transfer.advanced(to: string, amount: bigint, { useWrappedBalances: true })` — amounts are bigint with 18 decimals.
-- Wallet code must handle missing wallet, rejected connect request, and wrong network gracefully (switch/add to Gnosis); no fake real-wallet test results.
-- CSV parser supports: header or no header, semicolons, tabs, BOM, quoted notes. Validation catches empty input, bad addresses, zero amounts, duplicate addresses; batch limit is 200 rows (201 blocked with clear message).
-- Scripts that must work: `dev`, `build`, `preview`, `typecheck`, `test`, `pack:source`, `pack:build`, `release`.
-- Project hygiene: no tool/brand mentions (build platforms or AI assistants) anywhere in code, config, docs, or metadata; no debug logs, dead code, or tutorial comments; only short comments where logic isn't obvious.
-- `dist` and `release` are intentionally removed from `.gitignore` so built artifacts and `release/circles-bulk-payout-source.zip` / `release/circles-bulk-payout-build.zip` are publishable.
-- Test suite: 24 unit tests, all passing; typecheck and build clean with no changes needed.
+- All Circles SDK calls confined to `src/lib/circles.ts`, matching docs.aboutcircles.com Quickstart: `Sdk` with `circlesConfig[100]`, `SafeBrowserRunner.create(rpc, provider, safeAddress, gnosis)`, `avatar.balances.getTotal()`, `avatar.transfer.getMaxAmount(to)` (bigint), `transfer.advanced(to, amount, { useWrappedBalances: true })` — 18-decimal bigints.
+- Wallet handling: missing wallet, rejected connect, wrong network (switch/add Gnosis); no fake real-wallet test results.
+- CSV parser: header optional, semicolons, tabs, BOM, quoted notes; catches empty input, bad addresses, zero amounts, duplicates; 200-row batch limit.
+- Scripts required: `dev`, `build`, `preview`, `typecheck`, `test`, `pack:source`, `pack:build`, `release`.
+- Packaging excludes all hidden directories (e.g. `.bolt`) via a generic ignore pattern — no tool names in code; re-verified via full-text scan of both zips.
+- `dist` and `release` removed from `.gitignore` so artifacts are publishable.
+- Latest verified state: typecheck clean, 30 unit tests passing, build successful, final artifact scan clean.
 
 ## Open questions & assumptions
 
-- GitHub repo not connected and git operations blocked in the workspace; commit/publish must happen via the user's own controls.
-- No live link yet; depends on user publishing.
-- Real-wallet flows (signing, balances, route checks, Safe owner flows, WalletConnect QR, network-switch prompts) remain untested by execution — verified only via code review, unit tests, and dry-run/demo logic.
-- No browser console available in the environment; live console-error check on preview still unconfirmed.
+- Git/GitHub not connected in workspace; commit/publish via user's own controls (Bolt Publish button).
+- No live link yet.
+- Real-wallet flows (signing, balances, route checks, Safe owner flows, WalletConnect QR, network-switch prompts) untested by execution — verified only via code review, unit tests, and dry-run/demo logic.
+- No browser console in environment; live console-error check on preview unconfirmed.
