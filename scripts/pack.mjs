@@ -21,7 +21,7 @@ if (mode === 'source') {
   zip.glob('**/*', {
     cwd: process.cwd(),
     dot: true,
-    ignore: ['node_modules/**', 'dist/**', 'release/**', '.git/**', '.env', '.env.local'],
+    ignore: ['node_modules/**', 'dist/**', 'release/**', '.git/**', '.bolt/**', '.env', '.env.local'],
   });
 } else {
   zip.directory('dist', 'dist');
