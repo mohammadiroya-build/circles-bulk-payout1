@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActionBar, Badge, Notice, shortAddress } from '../components/ui';
-import { formatAmount, parseAmount } from '../lib/amount';
+import { exactAmount, formatAmount, parseAmount } from '../lib/amount';
 import { runBatch, type BatchControl, type BatchItem } from '../lib/batch';
-import { txUrl } from '../lib/config';
+import { CHECK_CONCURRENCY, txUrl } from '../lib/config';
 import { friendlyError } from '../lib/errors';
 import { downloadText, recordToCsv, recordToPdf } from '../lib/export';
+import { pool, withRetry } from '../lib/pool';
+import { routeLabel, routeState, type RouteEntry } from '../lib/routes';
 import { read, write, type HistoryRecord } from '../lib/storage';
 import type { Gateway } from '../lib/types';
 import { newId, normalizeAddress, type Row } from '../lib/validate';
@@ -28,6 +30,8 @@ export default function SendStep({ gateway, rows, onBack, onNewBatch }: Props) {
   const [phase, setPhase] = useState<Phase>('ready');
   const [paused, setPaused] = useState(false);
   const [error, setError] = useState('');
+  const [dryRun, setDryRun] = useState(true);
+  const [checks, setChecks] = useState<Record<string, RouteEntry>>({});
   const control = useRef<BatchControl>({ paused: false, cancelled: false });
   const recordId = useRef(newId());
   const startedAt = useRef(new Date().toISOString());
@@ -39,6 +43,30 @@ export default function SendStep({ gateway, rows, onBack, onNewBatch }: Props) {
   }, [items]);
   const total = useMemo(() => items.reduce((sum, i) => sum + i.amount, 0n), [items]);
   const progress = items.length ? Math.round(((counts.ok + counts.failed) / items.length) * 100) : 0;
+
+  const showRoutes = dryRun && phase === 'ready';
+  const checking = Object.values(checks).some((c) => c.loading);
+  const states = items.map((item) => ({
+    item,
+    route: showRoutes
+      ? routeState({ id: item.id, address: item.address, amount: exactAmount(item.amount), note: item.note ?? '' }, checks[item.address])
+      : undefined,
+  }));
+  const checksDone = showRoutes && !checking && Object.keys(checks).length > 0;
+  const failures = states.filter((s) => s.route !== undefined && s.route !== 'ok' && s.route !== 'checking');
+
+  const runChecks = async () => {
+    const addresses = [...new Set(items.map((i) => i.address))];
+    setChecks(Object.fromEntries(addresses.map((a): [string, RouteEntry] => [a, { loading: true }])));
+    await pool(addresses, CHECK_CONCURRENCY, async (a) => {
+      try {
+        const max = await withRetry(() => gateway.getMaxAmount(a));
+        setChecks((prev) => ({ ...prev, [a]: { loading: false, max } }));
+      } catch (err) {
+        setChecks((prev) => ({ ...prev, [a]: { loading: false, error: friendlyError(err) } }));
+      }
+    });
+  };
 
   useEffect(() => {
     if (phase !== 'running') return;
@@ -137,12 +165,30 @@ export default function SendStep({ gateway, rows, onBack, onNewBatch }: Props) {
         )}
       </section>
 
-      <section className="card">
+      <section className="card space-y-3">
+        {phase === 'ready' && (
+          <>
+            <label className="flex cursor-pointer items-center gap-3 text-sm">
+              <input type="checkbox" className="h-5 w-5 accent-teal-700" checked={dryRun} onChange={(e) => setDryRun(e.target.checked)} />
+              <span>Dry run (check routes, send nothing)</span>
+            </label>
+            {gateway.kind === 'demo' && <p className="text-xs text-slate-500">Demo data: route results are simulated.</p>}
+            {checksDone && failures.length === 0 && <Notice tone="good">Dry run passed. Turn off Dry run to send.</Notice>}
+            {checksDone && failures.length > 0 && (
+              <Notice tone="warn">
+                {failures.length} of {items.length} payments failed the route check.
+              </Notice>
+            )}
+          </>
+        )}
         <ul className="divide-y divide-slate-200 dark:divide-slate-800">
-          {items.map((item) => (
+          {states.map(({ item, route }) => (
             <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
               <div className="min-w-0">
                 <div className="font-mono">{shortAddress(item.address)}</div>
+                {route === 'error' && checks[item.address]?.error && (
+                  <div className="text-xs text-red-600 dark:text-red-400">{checks[item.address].error}</div>
+                )}
                 {item.error && <div className="text-xs text-red-600 dark:text-red-400">{item.error}</div>}
                 {item.hash && (
                   <a className="text-xs text-brand underline" href={txUrl(item.hash)} target="_blank" rel="noreferrer">
@@ -152,7 +198,11 @@ export default function SendStep({ gateway, rows, onBack, onNewBatch }: Props) {
               </div>
               <div className="flex items-center gap-3">
                 <span className="font-semibold">{formatAmount(item.amount)} CRC</span>
-                <Badge tone={tone[item.status]}>{label[item.status]}</Badge>
+                {route ? (
+                  <Badge tone={route === 'ok' ? 'good' : route === 'short' ? 'warn' : route === 'checking' ? 'neutral' : 'bad'}>{routeLabel[route]}</Badge>
+                ) : (
+                  <Badge tone={tone[item.status]}>{label[item.status]}</Badge>
+                )}
               </div>
             </li>
           ))}
@@ -165,8 +215,8 @@ export default function SendStep({ gateway, rows, onBack, onNewBatch }: Props) {
             <button className="btn-ghost" onClick={onBack}>
               Back
             </button>
-            <button className="btn-primary" onClick={() => void start()}>
-              Start sending
+            <button className="btn-primary" disabled={checking} onClick={() => void (dryRun ? runChecks() : start())}>
+              {dryRun ? 'Run dry run' : 'Start sending'}
             </button>
           </>
         )}
